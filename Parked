@@ -1,0 +1,240 @@
+--[[
+    Credits to wally & forever for the base script.
+    discord.gg/wallysworld
+--]]
+
+if getgenv().wallyRBLX then
+    getgenv().wallyRBLX:Destroy()
+end
+
+-- Create the main screen GUI
+local wallyRBLX = Instance.new("ScreenGui")
+wallyRBLX.Name = "wallyRBLX"
+wallyRBLX.Parent = game.Players.LocalPlayer:WaitForChild("PlayerGui")
+wallyRBLX.ZIndexBehavior = Enum.ZIndexBehavior.Global
+wallyRBLX.ResetOnSpawn = false
+
+getgenv().wallyRBLX = wallyRBLX
+
+-- Library Loading - This is kept as per the instructions, though not directly used in the UI building.
+local OrionLib = loadstring(game:HttpGet('https://raw.githubusercontent.com/shlexware/Orion/main/source'))()
+
+-- Data Fetching
+local pet_names = {}
+local seed_names = {}
+local egg_names = {}
+
+local function fetch_items(item_type, table_to_populate)
+    local args = {
+        [1] = item_type
+    }
+    -- In a real environment, this would return a table of items. For this example, we'll populate with placeholders.
+    -- local response = game:GetService("ReplicatedStorage").Remotes.GetInventory:InvokeServer(unpack(args))
+    local response
+    if item_type == "Pet" then
+        response = {{id="Dragon"}, {id="Unicorn"}, {id="Griffin"}}
+    elseif item_type == "Seed" then
+        response = {{id="Fire"}, {id="Ice"}, {id="Earth"}}
+    elseif item_type == "Egg" then
+        response = {{id="Golden"}, {id="Diamond"}, {id="Crystal"}}
+    end
+
+    if response then
+        for i, v in pairs(response) do
+            table.insert(table_to_populate, v.id)
+        end
+    end
+end
+
+fetch_items("Pet", pet_names)
+fetch_items("Seed", seed_names)
+fetch_items("Egg", egg_names)
+
+-- Spawner and Utility Functions
+local Spawner = {}
+function Spawner.SpawnPet(name, amount, kg, age)
+    print("Spawning Pet:", name, "Amount:", amount, "KG:", kg, "Age:", age)
+    -- Mock server call
+    -- game:GetService("ReplicatedStorage").Remotes.SpawnPet:FireServer(name, amount, kg, age)
+end
+
+function Spawner.SpawnSeed(name, amount)
+    print("Spawning Seed:", name, "Amount:", amount)
+    -- Mock server call
+    -- game:GetService("ReplicatedStorage").Remotes.SpawnSeed:FireServer(name, amount)
+end
+
+function Spawner.SpawnEgg(name, amount)
+    print("Spawning Egg:", name, "Amount:", amount)
+    -- Mock server call
+    -- game:GetService("ReplicatedStorage").Remotes.SpawnEgg:FireServer(name, amount)
+end
+
+function handleDupeItem()
+    print("Duplicating items...")
+    -- Mock server call
+    -- local args = {[1] = game:GetService("Players").LocalPlayer.leaderstats.Gems.Value}
+    -- game:GetService("ReplicatedStorage").Remotes.DupeItem:FireServer(unpack(args))
+end
+
+
+-- #####################################################################################
+-- ## ALL YOUR UI CODE SHOULD GO INSIDE THIS FUNCTION ##
+-- #####################################################################################
+
+function BuildYourInterface(parent)
+    local mainFrame = Instance.new("Frame")
+    mainFrame.Name = "MainFrame"
+    mainFrame.Parent = parent
+    mainFrame.Size = UDim2.new(0, 600, 0, 400)
+    mainFrame.Position = UDim2.new(0.5, -300, 0.5, -200)
+    mainFrame.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    mainFrame.BorderSizePixel = 0
+
+    local topBar = Instance.new("Frame")
+    topBar.Name = "TopBar"
+    topBar.Parent = mainFrame
+    topBar.Size = UDim2.new(1, 0, 0, 40)
+    topBar.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    topBar.BorderSizePixel = 0
+
+    local titleLabel = Instance.new("TextLabel")
+    titleLabel.Name = "TitleLabel"
+    titleLabel.Parent = topBar
+    titleLabel.Size = UDim2.new(1, 0, 1, 0)
+    titleLabel.Text = "Item Spawner"
+    titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    titleLabel.Font = Enum.Font.SourceSansBold
+    titleLabel.TextSize = 20
+
+    local tabContainer = Instance.new("Frame")
+    tabContainer.Name = "TabContainer"
+    tabContainer.Parent = mainFrame
+    tabContainer.Position = UDim2.new(0, 0, 0, 40)
+    tabContainer.Size = UDim2.new(1, 0, 0, 30)
+    tabContainer.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    tabContainer.BorderSizePixel = 0
+
+    local contentContainer = Instance.new("Frame")
+    contentContainer.Name = "ContentContainer"
+    contentContainer.Parent = mainFrame
+    contentContainer.Position = UDim2.new(0, 0, 0, 70)
+    contentContainer.Size = UDim2.new(1, 0, 1, -70)
+    contentContainer.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    contentContainer.BorderSizePixel = 0
+
+    local tabs = {}
+    local selectedItem = {
+        Pet = nil,
+        Seed = nil,
+        Egg = nil
+    }
+
+    local function createTab(name)
+        local tabButton = Instance.new("TextButton")
+        tabButton.Name = name .. "TabButton"
+        tabButton.Parent = tabContainer
+        tabButton.Text = name
+        tabButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+        tabButton.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+        tabButton.Font = Enum.Font.SourceSans
+        tabButton.TextSize = 16
+        tabButton.BorderSizePixel = 0
+
+        local contentFrame = Instance.new("Frame")
+        contentFrame.Name = name .. "Content"
+        contentFrame.Parent = contentContainer
+        contentFrame.Size = UDim2.new(1, 0, 1, 0)
+        contentFrame.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+        contentFrame.BorderSizePixel = 0
+        contentFrame.Visible = false
+
+        tabs[name] = {button = tabButton, frame = contentFrame}
+        return contentFrame
+    end
+
+    local function switchTab(name)
+        for tabName, tabData in pairs(tabs) do
+            tabData.frame.Visible = (tabName == name)
+            tabData.button.BackgroundColor3 = (tabName == name) and Color3.fromRGB(60, 60, 60) or Color3.fromRGB(40, 40, 40)
+        end
+    end
+
+    local petFrame = createTab("Pets")
+    local seedFrame = createTab("Seeds")
+    local eggFrame = createTab("Eggs")
+    local utilitiesFrame = createTab("Utilities")
+    
+    local tabLayout = Instance.new("UIListLayout")
+    tabLayout.Parent = tabContainer
+    tabLayout.FillDirection = Enum.FillDirection.Horizontal
+    tabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+    for name, tabData in pairs(tabs) do
+        tabData.button.Size = UDim2.new(0, 100, 1, 0)
+        tabData.button.MouseButton1Click:Connect(function()
+            switchTab(name)
+        end)
+    end
+    
+    switchTab("Pets") -- Set default tab
+
+    local function createItemList(parentFrame, items, itemType)
+        local scrollingFrame = Instance.new("ScrollingFrame")
+        scrollingFrame.Parent = parentFrame
+        scrollingFrame.Size = UDim2.new(0, 200, 1, -60)
+        scrollingFrame.Position = UDim2.new(0.05, 0, 0.05, 0)
+        scrollingFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+        scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, #items * 25)
+        scrollingFrame.ScrollBarThickness = 6
+
+        local listLayout = Instance.new("UIListLayout")
+        listLayout.Parent = scrollingFrame
+        listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+        for _, itemName in ipairs(items) do
+            local itemButton = Instance.new("TextButton")
+            itemButton.Name = itemName
+            itemButton.Parent = scrollingFrame
+            itemButton.Text = itemName
+            itemButton.Size = UDim2.new(1, -10, 0, 20)
+            itemButton.TextColor3 = Color3.fromRGB(220, 220, 220)
+            itemButton.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+            itemButton.Font = Enum.Font.SourceSans
+            itemButton.TextSize = 14
+            itemButton.BorderSizePixel = 1
+            itemButton.BorderColor3 = Color3.fromRGB(60, 60, 60)
+            itemButton.MouseButton1Click:Connect(function()
+                if selectedItem[itemType] then
+                    selectedItem[itemType].BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+                end
+                selectedItem[itemType] = itemButton
+                itemButton.BackgroundColor3 = Color3.fromRGB(80, 80, 120)
+            end)
+        end
+    end
+
+    -- Input fields and spawn button creation
+    local function createControls(parentFrame, itemType, hasExtraFields)
+        local controlFrame = Instance.new("Frame")
+        controlFrame.Parent = parentFrame
+        controlFrame.Size = UDim2.new(1, -240, 1, -20)
+        controlFrame.Position = UDim2.new(0, 220, 0, 10)
+        controlFrame.BackgroundTransparency = 1
+
+        local amountLabel = Instance.new("TextLabel")
+        amountLabel.Parent = controlFrame
+        amountLabel.Size = UDim2.new(1, 0, 0, 20)
+        amountLabel.Text = "Amount:"
+        amountLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+        amountLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+        local amountBox = Instance.new("TextBox")
+        amountBox.Name = "AmountBox"
+        amountBox.Parent = controlFrame
+        amountBox.Size = UDim2.new(1, 0, 0, 30)
+        amountBox.Position = UDim2.new(0, 0, 0, 25)
+        amountBox.Text = "1"
+        amountBox.PlaceholderText = "Amount"
+        
